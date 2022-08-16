@@ -6,7 +6,7 @@ Your are Sensu user who has been using a configuration management system such as
 
 
 ## Goal
-Migrate the monitoring workloads in a Sensu namespace to sensu-flow.  For the purpose of this discussion all cluster-wide Sensu resources are out of scope. Cluster-wide resources require additional consideration.
+Migrate the monitoring workloads in a Sensu namespace to sensu-flow.  For the purpose of this discussion all cluster-wide Sensu resources are out of scope. Cluster-wide resources require additional consideration and will be covered in a separately in a forth coming recommendation document.
 
 
 ## Starting point
