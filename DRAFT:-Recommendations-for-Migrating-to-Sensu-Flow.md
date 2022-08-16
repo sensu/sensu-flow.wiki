@@ -314,18 +314,21 @@ jobs:
 
 ### Migrating Resources
 1. use sensuctl dump to create yaml files for each of the following resources and save the results into the GitHub repository following this pattern:
+```
+sensuctl dump --namespace production checks --format yaml > .sensu/namespaces/production/checks/migrated.yaml
+```
 
-2. Ensure all resources are appropriately labeled so that sensu-flow will recognize the resources
+Repeat this for each of the resource types that you need want to migrate from the `production` namespace from the operational Sensu service.
 
-3. Push the commit into the upstream default branch hosted at GitHub and the sensu-flow action should fire. The sensu-flow action will lint your commit and will return an error if your missing a needed label and a few other error conditions. 
+2. Ensure all resources are appropriately labeled so that SensuFlow will recognize the resources. SensuFlow will only manage resources matching a specific label condition (this condition is configurable). Using the GitHub Action workflows defined above, all SensuFlow managed resources must be labeled with a label named `sensu.io/workflow` with a value of `sensu-flow.`  SensuFlow GitHUb action will attempt to lint for the existence of the required label in all the resources in the target directory and will error out if the label is not present.  
+
+3. Push the commit into the upstream default branch hosted at GitHub and the SensuFlow 'publish' action should fire. The SensuFlow action will lint the Sensu resources under `.sensu/namespaces` and will return an error if your missing a needed label or have the namespace misconfigured. 
 
 
 ## Refactor the repository contents.
 ### Workflows versus Resources Types.
-You might find it easier to manage the contents as named workloads instead of as a collection of resources types.  Sensu-flow supports both patterns. In fact the directory structure under the namespace directory is entirely up to you.  Here's a pattern we recommend for human readability:
-
-If you find that you have a common element used in multiple workflows, then its perfectly find to keep that one resource as a single copy under the common-resources directory if that helps you better manage the collection of resources.
+You might find it easier to manage the contents as named workloads instead of as a collection of resources types.  SensuFlow supports both patterns. If you find that you have a common element used in multiple workflows, then its perfectly find to keep that one resource as a single copy under a resources directory if that helps you better manage the collection of resources.
 
 
 ### Optimizing the GitHub actions
-You may want to configure a separate GitHub action to validate the repository contents as part of a set of PR tests. There's a pattern for that too.
+You need to edit the GitHub Action workflow definitions to meet your preferred policy. For example, if you only want to publish against the current state of the main branch, remove the "on push tags" stanza.
