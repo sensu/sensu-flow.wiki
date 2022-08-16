@@ -29,7 +29,9 @@ sensuctl namespace list
 ```
 ### Setup dedicated user for sensu-flow for target namespace in new Sensu service
 
-1. Create new user
+For this step you'll need to use `sensuctl` with Sensu admin level access (or equivalent) as you will be editing Sensu cluster-wide resources.
+
+1. Create new user for SensuFlow GitHub action to use 
 
    ```
    sensuctl user create sensu-flow-production --interactive
@@ -328,7 +330,9 @@ sensuctl namespace list
 
 ### Migrating Resources
 
-1. use sensuctl dump to create yaml files for each of the following resources and save the results into the GitHub repository following this pattern:
+1. Make a local clone of the github repository to work in, and create a new `migration` branch.  Do your local git commits in the new branch to take advantage of the GitHub action test workflow defined in the repository. The `test` workflow will make use of SensuFlow's linting capabilities prior without publishing changes to the production Sensu service that you are migrating to. Once the test workflow completes without error, you'll be able merge the `migration` branch back to `main`, and the GitHub action `publish` workflow will run.
+
+1. Inside the local checkout of the migration branch, use `sensuctl dump` command to create yaml files for each of the following resources and save the results into the GitHub repository following this pattern:
 
    ```
    sensuctl dump --namespace production checks --format yaml > .sensu/namespaces/production/checks/migrated.yaml
@@ -336,7 +340,8 @@ sensuctl namespace list
 
    Repeat this for each of the resource types that you need want to migrate from the `production` namespace from the operational Sensu service.
 
-2. Ensure all resources are appropriately labeled so that SensuFlow will recognize the resources. SensuFlow will only manage resources matching a specific label condition (this condition is configurable). Using the GitHub Action workflows defined above, all SensuFlow managed resources must be labeled with a label named `sensu.io/workflow` with a value of `sensu-flow.`  SensuFlow GitHUb action will attempt to lint for the existence of the required label in all the resources in the target directory and will error out if the label is not present.  
+2. Ensure all resources are appropriately labeled so that SensuFlow will recognize the resources. SensuFlow will only manage resources matching a specific label condition (this condition is configurable). Using the GitHub Action workflows defined above, all SensuFlow managed resources must be labeled with a label named `sensu.io/workflow` with a value of `sensu-flow`.  SensuFlow GitHub action will attempt to lint for the existence of the required label in all the resources in the target directory and will error out if the label is not present.  
+3. Push the commits into the `migration` branch, and the GitHub action `test` workflow will fire. If any of the resources defined in the yaml files generated from the `sensuctl dump` command are misssing the `test` workflow will error and give you a hint on what needs to be corrected.
 
 3. Push the commit into the upstream default branch hosted at GitHub and the SensuFlow 'publish' action should fire. The SensuFlow action will lint the Sensu resources under `.sensu/namespaces` and will return an error if your missing a needed label or have the namespace misconfigured. 
 
