@@ -1,5 +1,5 @@
 ## DRAFT
-This page provides recommended practice for migrating an existing Sensu namespace to be managed by SensuFlow GitHub action (v0.6.0).  The recommendations here represent an opinionated view on a using a git repository to maintain a collection of Sensu resource definitions managed by SensuFlow. As SensuFlow capabilities are extended, these recommendations may change to take advantages of new capabilities.
+This page provides recommended practice for migrating an existing Sensu namespace to be managed by SensuFlow GitHub action (v0.6.0).  The recommendations here represent an opinionated view on using a git repository to maintain a collection of Sensu resource definitions managed by SensuFlow. As SensuFlow capabilities are extended, these recommendations may change to take advantages of new capabilities. 
 
 ## Intended Audience
 Your are Sensu user who has been using a configuration management system such as puppet to manage both the Sensu service provisioning as well as the Sensu monitoring workloads, but you want to transition to using a GitOps approach for the Sensu monitoring workloads across several namespaces so that you can better separate the concerns of the team responsible for making sure Sensu is available as a service, and the teams that need to use Sensu to develop and maintain their own monitoring workloads in a self-service capacity.
