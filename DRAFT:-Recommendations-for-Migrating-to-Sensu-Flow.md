@@ -138,8 +138,179 @@ sensuctl create -f sensu-flow-production-rbac.yaml
 RBAC policy for `sensu-flow-production` Sensu user should not be adequate for use of SensuFlow for the `production` namespace
 
 ### Prepare GitHub repository for namespaced Sensu resources
-1. Create repository with the following skeleton directory structure.
-2. Configure Sensu-flow GitHub action with using Sensu API key. Note: If you are not using GitHub repository, you can make use of the underlying sensu-flow script that powers the GitHub Actions using the appropriate env_vars for configuration as commented in the script.   
+1. Create repository with the following skeleton directory structure:
+```
+$ tree -a
+.
+├── .github
+│   └── workflows
+|       ├── .keep
+│       ├── publish.yaml
+│       └── test.yaml
+└── .sensu
+    ├── cluster
+    │   └── .keep
+    ├── deactivated
+    │   └── .keep
+    └── namespaces
+        ├── .keep
+        └── production
+            ├── .keep
+            ├── assets
+            │   └── .keep
+            ├── checks
+            │   └── .keep
+            ├── entities
+            │   └── .keep
+            ├── filters
+            │   └── .keep
+            ├── handlers
+            │   └── .keep
+            ├── hooks
+            │   └── .keep
+            ├── monitoring-workloads
+            │   └── .keep
+            ├── mutators
+            │   └── .keep
+            ├── pipelines
+            │   └── .keep
+            ├── rule-templates
+            │   └── .keep
+            ├── searches
+            │   └── .keep
+            ├── secrets
+            │   └── .keep
+            ├── service-components
+            │   └── .keep
+            ├── silenced
+            │   └── .keep
+            ├── sumo-logic-metrics-handlers
+            │   └── .keep
+            └── tcp-stream-handlers
+                └── .keep
+```
+Most of the subdirectories under `namespaces/production` corresponds to a resource type that will be migrated from the operational Sensu backend, with the expection of the `monitoring-workloads` directory. This directory is meant to be filled as part of a refactoring operation after the initial migration.
+
+The publish GitHub Actions workflow is:
+```yaml
+name: SensuFlow Resource Publish
+
+##
+# You'll want to review the GitHub Action 'on' conditions to match your policy
+##
+on:
+  push:
+    # Run for any commit or tag pushed to the main branch of the github repository
+    branches: [ main ]
+    # Run when any tag is pushed to the github repository
+    tags: ['**'] 
+jobs:
+  # Define the SensuFlow workflow job 
+  SensuFlow:
+    runs-on: ubuntu-latest
+    steps:
+    # Step 1: Checks-out your repository
+    - name: Checkout
+      uses: actions/checkout@v2
+
+    # Step 2: use the versioned sensu/sensuflow action 
+    - name: Sensuflow with required settings
+      uses: sensu/sensu-flow@0.6.0
+      with:
+        # Required configuration
+        # Please make use of GitHub secrets for sensitive information 
+        sensu_backend_url: ${{ secrets.SENSU_BACKEND_URL }}
+        sensu_api_key: ${{ secrets.SENSU_API_KEY }}
+        # Optional configuration, if not present defaults will be used
+        namespaces_dir: .sensu/namespaces
+        namespaces_file: .sensu/cluster/namespaces.yaml
+        matching_label: "sensu.io/workflow"
+        matching_condition: "== 'sensu-flow'"
+        # The full list of configuration options can be found at https://github.com/sensu/sensu-flow 
+```
+
+The SensuFlow Test workflow is
+```yaml
+name: SensuFlow CI Test
+
+##
+# You'll want to review the GitHub Action 'on' conditions to match your policy
+##
+on:
+  push:
+    tags:
+      - '**' # run on any tag push
+    branches: [ main ]  # run on push to main
+  pull_request:
+    branches: [ main ] # run on any PR against main
+
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+  sensuflow:
+    # The type of runner that the job will run on
+    runs-on: ubuntu-latest
+    container: ubuntu
+    # Steps represent a sequence of tasks that will be executed as part of the job
+    steps:
+    # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
+    - name: Checkout
+      uses: actions/checkout@v2
+    - name: prep apt
+      run: >-
+        apt update && apt install -y
+        apt-transport-https 
+        ca-certificates 
+        curl 
+        gnupg 
+        net-tools
+        lsb-release
+    - name: get docker gpg
+      run: >-
+        curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
+    - name: setup docker apt source
+      run: >-
+        echo "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" 
+        | tee /etc/apt/sources.list.d/docker.list > /dev/null
+    - name: install docker
+      run: >-
+        DEBIAN_FRONTEND=noninteractive apt update && apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+    # Run a locally available sensu-backend service from a docker container
+    - name: Run local sensu-backend using docker
+      run: >-
+        docker run 
+        -d
+        --name sensu-backend
+        --hostname sensu-backend 
+        --network ${{ job.container.network }}  
+        -e SENSU_BACKEND_CLUSTER_ADMIN_USERNAME=${{ secrets.SENSU_USER }} 
+        -e SENSU_BACKEND_CLUSTER_ADMIN_PASSWORD=${{ secrets.SENSU_PASSWORD }}
+        -e SENSU_BACKEND_CLUSTER_ADMIN_API_KEY=${{ secrets.SENSU_API_KEY }}
+        sensu/sensu:latest
+        sensu-backend start
+    - name: wait for sensu-backend
+      run: curl --head -X GET --retry 10 --retry-connrefused --retry-delay 2 http://sensu-backend:8080/health
+    - name: docker ps
+      run: docker ps
+    - name: docker logs
+      run: docker logs sensu-backend
+
+    # Test SensuFlow action against test backend container
+    # Note: Make sure the configuration here matches the release workflow.
+    - name: Test Sensuflow
+      uses: sensu/sensu-flow@0.6.0
+      id: matching-label-with-dash
+      with:
+        sensu_api_url: http://sensu-backend:8080
+        sensu_api_key: ${{ secrets.SENSU_API_KEY }}
+        namespaces_dir: .sensu/namespaces/
+        namespaces_file: .sensu/cluster/namespaces.yaml
+        matching_label: "sensu.io/workflow"
+        matching_condition: "== 'sensu-flow'"
+
+```
+
+2. Configure the SensuFlow `publish` and `test` GitHub actions by defining the GitHub repository secrets `SENSU_BACKEND_URL` and `SENSU_API_KEY`. Note: If you are not using GitHub repository, you can make use of the underlying `sensuflow.sh` script that powers the GitHub Action using the appropriate env_vars for configuration as commented in the script.   
 
 ### Migrating Resources
 1. use sensuctl dump to create yaml files for each of the following resources and save the results into the GitHub repository following this pattern:
