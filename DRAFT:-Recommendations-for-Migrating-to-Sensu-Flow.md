@@ -25,119 +25,126 @@ sensuctl namespace list
 
 ```
 ### Setup dedicated user for sensu-flow for target namespace in new Sensu service
+
 1. Create new user
-```
-sensuctl user create sensu-flow-production --interactive
-```
-```
-? Username: sensu-flow-production
-? Password: *************
-? Retype password: *************
-? Groups: sensu-flow 
-Created
-```
-```
-sensuctl user list
-```
-```
-        Username              Groups       Enabled  
-──────────────────────── ──────────────── ──────────
-  admin                   cluster-admins   true     
-  agent                   system:agents    true     
-  sensu-flow-production   sensu-flow       true     
-```
+
+   ```
+   sensuctl user create sensu-flow-production --interactive
+   ```
+
+   ```
+   ? Username: sensu-flow-production
+   ? Password: *************
+   ? Retype password: *************
+   ? Groups: sensu-flow 
+   Created
+   ```
+
+   ```
+   sensuctl user list
+   ```
+
+   ```
+           Username              Groups       Enabled  
+   ──────────────────────── ──────────────── ──────────
+     admin                   cluster-admins   true     
+     agent                   system:agents    true     
+     sensu-flow-production   sensu-flow       true     
+   ```
 
 2. Generate API key for dedicated user
-```
-sensuctl api-key grant sensu-flow-production
-```
-```
-Created: /api/core/v2/apikeys/XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX
-```
+   
+   ```
+   sensuctl api-key grant sensu-flow-production
+   ```
+
+   ```
+   Created: /api/core/v2/apikeys/XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX
+   ```
 
 3. Create RBAC Role and Role Bindings for dedicated user in target namespace. The follow example provides RBAC read/write access to all Sensu resources in a namespace needed for monitoring workload development. 
 
-Note: The sensu-flow-production user needs to have read access to namespaces. This is done via a narrowly defined ClusterRole an ClusterRoleBinding that gives the all users in the sensu-flow group read access to the namespaces. 
+   Note: The sensu-flow-production user needs to have read access to namespaces. This is done via a narrowly defined ClusterRole an ClusterRoleBinding that gives the all users in the sensu-flow group read access to the namespaces. 
 
-Save into a file named `sensu-flow-production-rbac.yaml`
-```yaml
----
-type: ClusterRole
-api_version: core/v2
-metadata:
-  name: sensu-flow
-spec:
-  rules:
-  - resource_names: null
-    resources:
-    - namespaces
-    verbs:
-    - get
-    - list
----
-type: ClusterRoleBinding
-api_version: core/v2
-metadata:
-  name: sensu-flow
-spec:
-  role_ref:
-    name: sensu-flow
-    type: ClusterRole
-  subjects:
-  - name: sensu-flow
-    type: Group
----
-type: Role
-api_version: core/v2
-metadata:
-  name: sensu-flow
-  namespace: production
-spec:
-  rules:
-  - resource_names: null
-    resources:
-    - assets
-    - checks
-    - entities
-    - events
-    - filters
-    - handlers
-    - hooks
-    - mutators
-    - pipelines
-    - rule-templates    
-    - searches 
-    - secrets
-    - service-components
-    - silenced
-    - sumo-logic-metrics-handlers
-    - tcp-stream-handlers
-    verbs:
-    - '*'
----
-type: RoleBinding
-api_version: core/v2
-metadata:
-  name: sensu-flow
-  namespace: production
-spec:
-  role_ref:
-    name: sensu-flow
-    type: Role
-  subjects:
-  - name: sensu-flow-production
-    type: User
+   Save into a file named `sensu-flow-production-rbac.yaml`
 
+   ```yaml
+   ---
+   type: ClusterRole
+   api_version: core/v2
+   metadata:
+     name: sensu-flow
+   spec:
+     rules:
+     - resource_names: null
+       resources:
+       - namespaces
+       verbs:
+       - get
+       - list
+   ---
+   type: ClusterRoleBinding
+   api_version: core/v2
+   metadata:
+     name: sensu-flow
+   spec:
+     role_ref:
+       name: sensu-flow
+       type: ClusterRole
+     subjects:
+     - name: sensu-flow
+       type: Group
+   ---
+   type: Role
+   api_version: core/v2
+   metadata:
+     name: sensu-flow
+     namespace: production
+   spec:
+     rules:
+     - resource_names: null
+       resources:
+       - assets
+       - checks
+       - entities
+       - events
+       - filters
+       - handlers
+       - hooks
+       - mutators
+       - pipelines
+       - rule-templates    
+       - searches 
+       - secrets
+       - service-components
+       - silenced
+       - sumo-logic-metrics-handlers
+       - tcp-stream-handlers
+       verbs:
+       - '*'
+   ---
+   type: RoleBinding
+   api_version: core/v2
+   metadata:
+     name: sensu-flow
+     namespace: production
+   spec:
+     role_ref:
+       name: sensu-flow
+       type: Role
+     subjects:
+     - name: sensu-flow-production
+       type: User
+   ```
 
-```
+   ```
+   sensuctl create -f sensu-flow-production-rbac.yaml
+   ```
 
-```
-sensuctl create -f sensu-flow-production-rbac.yaml
-```
-
-RBAC policy for `sensu-flow-production` Sensu user should not be adequate for use of SensuFlow for the `production` namespace
+   RBAC policy for `sensu-flow-production` Sensu user should not be adequate for use of SensuFlow for the `production` namespace
 
 ### Prepare GitHub repository for namespaced Sensu resources
+
 1. Create repository with the following skeleton directory structure:
 ```
 $ tree -a
