@@ -234,7 +234,7 @@ For this step you'll need to use `sensuctl` with Sensu admin level access (or eq
          with:
            # Required configuration
            # Please make use of GitHub secrets for sensitive information 
-           sensu_backend_url: ${{ secrets.SENSU_BACKEND_URL }}
+           sensu_api_url: ${{ secrets.SENSU_API_URL }}
            sensu_api_key: ${{ secrets.SENSU_API_KEY }}
            # Optional configuration, if not present defaults will be used
            namespaces_dir: .sensu/namespaces
@@ -326,7 +326,7 @@ For this step you'll need to use `sensuctl` with Sensu admin level access (or eq
    
    ```
 
-2. Configure the SensuFlow `publish` and `test` GitHub actions by defining the GitHub repository secrets `SENSU_BACKEND_URL` and `SENSU_API_KEY`. Note: If you are not using GitHub repository, you can make use of the underlying `sensuflow.sh` script that powers the GitHub Action using the appropriate env_vars for configuration as commented in the script.   
+2. Configure the SensuFlow `publish` and `test` GitHub actions by defining the GitHub repository secrets `SENSU_API_URL` and `SENSU_API_KEY`. Note: If you are not using GitHub repository, you can make use of the underlying `sensuflow.sh` script that powers the GitHub Action using the appropriate env_vars for configuration as commented in the script.   
 
 ### Migrating Resources
 
