@@ -334,10 +334,10 @@ For this step you'll need to use `sensuctl` with Sensu admin level access (or eq
 
 1. Inside the local checkout of the migration branch, use `sensuctl dump` command to create yaml files for each of the namespaced resource types you need to migrate.  You can also add the necessary label SensuFlow will require at this step using the `yq` command if you have it installed.  Here's an example of dumping the Sensu CheckConfig resources from the production namespace and adding the needed sensuflow management label:
 
-   ```
+```
 sensuctl dump --namespace production checks --format yaml | yq '.metadata.labels["sensu.io/workflow"] = "sensu-flow"' > .sensu/namespaces/production/checks/migrated.yaml
    sensuctl dump --namespace production checks --format yaml > .sensu/namespaces/production/checks/migrated.yaml
-   ```
+```
 
    Repeat this for each of the resource types that you need want to migrate from the `production` namespace from the operational Sensu service.
 
